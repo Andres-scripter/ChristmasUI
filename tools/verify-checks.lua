@@ -222,8 +222,10 @@ if UI and UI.new then
 			local toast = library:Notify({ Title = "Toast", Body = "Body", Duration = 5 })
 			check("toast builds", toast ~= nil and toast.Wrapper.Parent == library.Host)
 			check("toast tracks itself", #library.Notifications == 1)
-			toast:Destroy()
-			check("toast destroys", toast.Wrapper == nil and #library.Notifications == 0)
+			task.advance(1)
+			check("toast stays before its duration", #library.Notifications == 1)
+			task.advance(5)
+			check("toast dismisses itself when it drains", #library.Notifications == 0 and toast.Wrapper == nil)
 
 			local toast2 = library:Notify({ Title = "Stack", Duration = 5 })
 			library:ClearNotifications()
@@ -254,6 +256,12 @@ end)
 check("showcase bundle runs end to end", showcaseOk, showcaseErr)
 
 --------------------------------------------------------------------- summary
+
+local drained = warningList()
+check("no warnings were logged", #drained == 0, #drained > 0 and drained[1] or nil)
+for index = 1, #drained do
+	print("  WARN  " .. tostring(drained[index]))
+end
 
 print(string.format("verify: %d passed, %d failed", passed, failed))
 

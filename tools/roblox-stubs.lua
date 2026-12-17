@@ -240,6 +240,28 @@ function instanceMethods:IsA(className)
 	return self.ClassName == className
 end
 
+-- Attributes: the dropdown tags its options as selected.
+function instanceMethods:SetAttribute(name, value)
+	local attributes = rawget(self, "attributes")
+	if not attributes then
+		attributes = {}
+		rawset(self, "attributes", attributes)
+	end
+	attributes[name] = value
+end
+
+function instanceMethods:GetAttribute(name)
+	local attributes = rawget(self, "attributes")
+	if attributes then
+		return attributes[name]
+	end
+	return nil
+end
+
+function instanceMethods:GetAttributes()
+	return rawget(self, "attributes") or {}
+end
+
 function instanceMethods:Destroy()
 	if self.Parent then
 		local siblings = self.Parent.children

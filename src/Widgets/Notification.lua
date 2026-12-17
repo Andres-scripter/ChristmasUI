@@ -173,6 +173,24 @@ function Notification.new(ui, options)
 	-- bar's size is also being animated.
 	self:_startDrain()
 
+	self:CloseButtonHide()
+
+	card.MouseEnter:Connect(function()
+		if self.Destroyed then
+			return
+		end
+		self:_pauseDrain()
+		self:CloseButtonShow()
+	end)
+
+	card.MouseLeave:Connect(function()
+		if self.Destroyed then
+			return
+		end
+		self:_resumeDrain()
+		self:CloseButtonHide()
+	end)
+
 	Tween.play(card, { Position = UDim2.fromOffset(0, 0) }, 0.4, "Back", "Out")
 
 	if theme then
@@ -184,18 +202,44 @@ function Notification.new(ui, options)
 	return self
 end
 
-function Notification:_startDrain()
-	local duration = math.max(0.2, self.Duration)
+-- The drain finishes on a timer we own, because the bar's size is also being
+-- animated. Hovering pauses both, so a toast never vanishes while it is read.
+function Notification:_startDrain(remaining)
+	local duration = math.max(0.2, remaining or self.Duration)
+	self.Remaining = duration
+	self._pausedAt = nil
+
 	self.Bar.Size = UDim2.new(1, -18, 0, 2)
-	Tween.play(self.Bar, { Size = UDim2.new(0, 0, 0, 2) }, duration, "Linear", "Out")
+	self._drain = Tween.play(self.Bar, { Size = UDim2.new(0, 0, 0, 2) }, duration, "Linear", "Out")
 
 	self._drainToken = (self._drainToken or 0) + 1
 	local token = self._drainToken
 	task.delay(duration, function()
-		if not self.Destroyed and self._drainToken == token then
+		if not self.Destroyed and not self.Paused and self._drainToken == token then
 			self:Destroy()
 		end
 	end)
+end
+
+function Notification:_pauseDrain()
+	if self.Paused or self.Destroyed then
+		return
+	end
+	self.Paused = true
+	self._pausedAt = os.clock()
+	-- A token bump invalidates the pending destroy without touching the bar.
+	self._drainToken = (self._drainToken or 0) + 1
+	Tween.stop(self._drain)
+end
+
+function Notification:_resumeDrain()
+	if not self.Paused or self.Destroyed then
+		return
+	end
+	self.Paused = false
+	local pausedFor = os.clock() - (self._pausedAt or os.clock())
+	self.Remaining = math.max(0.6, self.Remaining - pausedFor)
+	self:_startDrain(self.Remaining)
 end
 
 function Notification:_paint()
@@ -224,6 +268,19 @@ end
 function Notification:SetTitle(text)
 	if self.TitleLabel then
 		self.TitleLabel.Text = text
+	end
+end
+
+-- The close glyph only shows on hover, so a resting toast stays uncluttered.
+function Notification:CloseButtonShow()
+	if self.CloseButton then
+		self.CloseButton.TextTransparency = 0
+	end
+end
+
+function Notification:CloseButtonHide()
+	if self.CloseButton then
+		self.CloseButton.TextTransparency = 1
 	end
 end
 

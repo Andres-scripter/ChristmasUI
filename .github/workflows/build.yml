@@ -45,10 +45,10 @@ jobs:
           done
           echo "all bundles compile"
 
-      # Exercises the runtime pieces that need no renderer against a stubbed
-      # Roblox API: easing, maths, signal, maid, theme, spring, clock.
+      # Exercises the runtime against a stubbed Roblox API: builds a real
+      # library, window, tabs, every widget and toasts, then tears it all down.
       - name: Runtime checks
-        run: lua5.4 tools/verify.lua
+        run: luau tools/verify.lua
 
       - name: Show output files
         run: ls -la dist

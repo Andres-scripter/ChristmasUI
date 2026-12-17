@@ -297,7 +297,10 @@ local workspace = {
 	},
 }
 
-local Font = {
+-- The library calls Font.fromName / Font.fromEnum as globals. This local is
+-- named so it can never be confused with Enum.Font, which the library also
+-- reads (`Enum.Font.GothamBold`).
+local FFont = {
 	fromName = function(family, weight)
 		return { Family = family, Weight = weight, __rbxclass = "Font" }
 	end,
@@ -305,6 +308,9 @@ local Font = {
 		return { Family = value, __rbxclass = "Font" }
 	end,
 }
+
+-- Exposed to the runtime under the name the library expects.
+local Font = FFont
 
 local FontWeight = {
 	Thin = "Thin",
@@ -318,24 +324,37 @@ local FontWeight = {
 
 local FontStyle = { Normal = "Normal", Italic = "Italic" }
 
-local function ColorSequence(...)
+-- These are datatypes with constructors, so the library calls
+-- ColorSequence.new(...) / TweenInfo.new(...): they must be tables, not
+-- functions.
+local ColorSequence = {}
+function ColorSequence.new(...)
 	return { Stops = { ... }, __rbxclass = "ColorSequence" }
 end
 
-local function NumberSequence(...)
+local NumberSequence = {}
+function NumberSequence.new(...)
 	return { Stops = { ... }, __rbxclass = "NumberSequence" }
 end
 
-local function ColorSequenceKeypoint(time, value)
+local ColorSequenceKeypoint = {}
+function ColorSequenceKeypoint.new(time, value)
 	return { Time = time, Value = value }
 end
 
-local function NumberSequenceKeypoint(time, value)
+local NumberSequenceKeypoint = {}
+function NumberSequenceKeypoint.new(time, value)
 	return { Time = time, Value = value }
 end
 
-local function TweenInfo(duration, style, direction)
-	return { Time = duration, Style = style, Direction = direction, __rbxclass = "TweenInfo" }
+local TweenInfo = {}
+function TweenInfo.new(duration, style, direction)
+	return {
+		Time = duration,
+		Style = style,
+		Direction = direction,
+		__rbxclass = "TweenInfo",
+	}
 end
 
 -- typeof, narrowed for the stub types. Being a local, this shadows the builtin

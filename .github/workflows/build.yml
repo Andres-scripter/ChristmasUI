@@ -48,7 +48,9 @@ jobs:
       # Exercises the runtime against a stubbed Roblox API: builds a real
       # library, window, tabs, every widget and toasts, then tears it all down.
       - name: Runtime checks
-        run: luau tools/verify.lua
+        run: |
+          luau-compile --binary tools/verify.lua > /dev/null
+          luau tools/verify.lua
 
       - name: Show output files
         run: ls -la dist

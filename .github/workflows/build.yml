@@ -44,7 +44,7 @@ jobs:
       # actually run is valid Luau, not just the modules it was built from.
       - name: Check the bundles
         run: |
-          for file in dist/ChristmasUI.lua dist/ChristmasUI.Library.lua dist/ChristmasUI.Tests.lua; do
+          for file in ChristmasUI.lua dist/ChristmasUI.Library.lua dist/ChristmasUI.Tests.lua; do
             echo "== $file"
             luau-compile --binary "$file" > /dev/null
           done
@@ -61,27 +61,27 @@ jobs:
           luau tools/verify.luau
 
       # The shipped file has to match the sources it was built from: commit the
-      # rebuilt bundles so `dist/ChristmasUI.lua` is always the current build.
-      - name: Commit the rebuilt bundles
+      # rebuilt bundle so `ChristmasUI.lua` at the repo root is always current.
+      - name: Commit the rebuilt bundle
         run: |
-          if [ -n "$(git status --porcelain dist)" ]; then
+          if [ -n "$(git status --porcelain ChristmasUI.lua dist)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add dist
-            git commit -m "chore: rebuild dist bundles"
+            git add ChristmasUI.lua dist
+            git commit -m "chore: rebuild the bundle"
             git push
           else
-            echo "dist is already up to date"
+            echo "the bundle is already up to date"
           fi
 
       - name: Show output files
-        run: ls -la dist
+        run: ls -la ChristmasUI.lua dist
 
       - name: Upload bundles
         uses: actions/upload-artifact@v4
         with:
           name: ChristmasUI-dist
           path: |
-            dist/ChristmasUI.lua
+            ChristmasUI.lua
             dist/ChristmasUI.Library.lua
             dist/ChristmasUI.Tests.lua

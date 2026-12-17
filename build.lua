@@ -1,6 +1,7 @@
 -- build.lua
--- Bundles src/ (plus examples/ and tests/) into one standalone Localscript per
--- target under dist/.
+-- Bundles src/ (plus examples/ and tests/) into one standalone LocalScript per
+-- target: the runnable script sits at the top of the repo as ChristmasUI.lua,
+-- the library and the suite live under dist/.
 --
 -- Run it either
 --   * from an executor that exposes readfile/writefile, or
@@ -55,9 +56,10 @@ local EXTRA = {
 
 local TARGETS = {
 	{
-		-- The all-in-one: library + showcase + test suite.
-		-- Drop it in StarterPlayerScripts (or run it in an executor) and it opens.
-		Path = "dist/ChristmasUI.lua",
+		-- The all-in-one: library + showcase + test suite. It lives at the top
+		-- of the repository so it is the first thing you see: open it, copy it,
+		-- drop it in StarterPlayerScripts (or run it in an executor).
+		Path = "ChristmasUI.lua",
 		Extra = { "Demo", "Tests" },
 		Footer = 'return require("Demo")',
 	},

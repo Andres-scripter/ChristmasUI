@@ -6,9 +6,10 @@ single `.lua` you can drop in as a LocalScript or run from an executor.
 
 ## Install
 
-**As a LocalScript (recommended).** Take [`dist/ChristmasUI.lua`](dist/ChristmasUI.lua),
-make a `LocalScript` in `StarterPlayer > StarterPlayerScripts`, and paste it in.
-It runs once per client and opens the showcase window.
+**As a LocalScript (recommended).** The script is [`ChristmasUI.lua`](ChristmasUI.lua)
+at the top of the repository — open it, tap **Raw** (or *Download raw file*) and
+copy it, then make a `LocalScript` in `StarterPlayer > StarterPlayerScripts`
+and paste it in. It runs once per client and opens the showcase window.
 
 **From an executor.** Execute the same file. It prefers `gethui()` when the
 executor offers it, and falls back to `PlayerGui`.
@@ -155,14 +156,14 @@ Runtime: `SetSnow`, `SetSnowDensity`, `SetAurora`, `SetAuroraIntensity`,
 ## Building
 
 Sources live in `src/`, the showcase in `examples/Demo.lua`, the suite in
-`tests/Tests.lua`. `build.lua` wraps every module in a private loader and emits
-three files into `dist/`:
+`tests/Tests.lua`. `build.lua` wraps every module in a private loader and
+emits three files:
 
 | File | Contents |
 | --- | --- |
-| `ChristmasUI.lua` | library + showcase + tests. This is the one to run. |
-| `ChristmasUI.Library.lua` | library only, `return UI` |
-| `ChristmasUI.Tests.lua` | suite only, prints the report |
+| `ChristmasUI.lua` (repo root) | library + showcase + tests. This is the one to run. |
+| `dist/ChristmasUI.Library.lua` | library only, `return UI` |
+| `dist/ChristmasUI.Tests.lua` | suite only, prints the report |
 
 ```bash
 lua5.4 build.lua      # or: luau build.lua
@@ -172,8 +173,9 @@ Every push to `main` runs the same thing on GitHub Actions
 (`.github/workflows/build.yml`): the Luau compiler checks every module and
 every finished bundle, `tools/verify.luau` drives a real library, window,
 tabs, widgets and toasts against a stubbed Roblox API for 120 frames, the
-in-game suite is run, and the rebuilt `dist/` is committed back. The three
-bundles are also uploaded as the `ChristmasUI-dist` artifact.
+in-game suite is run, and the rebuilt `ChristmasUI.lua` is committed back to
+the top of the repo. The three bundles are also uploaded as the
+`ChristmasUI-dist` artifact.
 
 ## Tests
 

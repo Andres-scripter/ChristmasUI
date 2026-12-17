@@ -415,6 +415,12 @@ local function testUI()
 	window:SetMinimized(false)
 	check("window restores", window.Minimized == false)
 
+	-- Position is clamped to the viewport.
+	window:SetPosition(24, 24)
+	check("window position set", window:GetPosition().X == 24 and window:GetPosition().Y == 24)
+	window:SetPosition(-999, -999)
+	check("window position clamps low", window:GetPosition().X == 0 and window:GetPosition().Y == 0)
+
 	-- Themes repaint without error, including the light preset.
 	local okThemes = pcall(function()
 		library:SetTheme("northpole")
@@ -422,6 +428,18 @@ local function testUI()
 		library:SetTheme("cocoa")
 	end)
 	check("theme switching repaints", okThemes)
+	check("light theme is light", library.Theme:Get("Text").R < 0.4 and library.Theme:Get("Surface").R > 0.9)
+
+	library:SetTheme("candy")
+	local nextName = library:NextTheme(1)
+	check("next theme cycles", nextName ~= "candy" and library.Theme.Preset == nextName)
+	library:SetTheme("candy")
+
+	-- Effects must survive being created and torn down.
+	local effectsOk = pcall(function()
+		library:Celebrate(6)
+	end)
+	check("celebrate runs", effectsOk)
 
 	-- Notifications
 	local notification = library:Notify({
@@ -431,6 +449,7 @@ local function testUI()
 	})
 	check("notification created", notification ~= nil and notification.Card ~= nil)
 	check("notification host", notification.Wrapper.Parent == library.Host)
+	check("notification close hidden until hover", notification.CloseButton.TextTransparency == 1)
 	notification:Destroy()
 	check("notification destroyed", notification.Wrapper == nil)
 	check("notification removed from list", #library.Notifications == 0)

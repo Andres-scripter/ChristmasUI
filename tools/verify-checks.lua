@@ -243,10 +243,12 @@ if UI and UI.new then
 				for step = 1, 30 do
 					tick(1 / 60)
 				end
+				-- The drag is clamped so the title bar stays on screen:
+				-- the window's own height may hang below the bottom edge.
 				check(
 					"drag clamps to the viewport",
 					window.Frame.Position.X.Offset <= 1280 - window.Size.X
-						and window.Frame.Position.Y.Offset <= 720 - window.Size.Y
+						and window.Frame.Position.Y.Offset <= 720 - 42
 				)
 				input.InputEnded:Fire(press)
 

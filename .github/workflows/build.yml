@@ -61,4 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ChristmasUI-dist
-          path: dist/
+          path: |
+            dist/ChristmasUI.lua
+            dist/ChristmasUI.Library.lua
+            dist/ChristmasUI.Tests.lua

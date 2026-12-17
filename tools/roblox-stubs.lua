@@ -116,8 +116,12 @@ function UDim2.fromOffset(x, y)
 end
 
 -- Enums resolve lazily and are cached, so Enum.KeyCode.E is one object.
-local Enum = setmetatable({}, {
-	__index = function(_, category)
+-- Each bucket is its own table, so the upvalue it captures is the bucket rather
+-- than the outer Enum table.
+local Enum = {}
+
+setmetatable(Enum, {
+	__index = function(target, category)
 		local bucket = setmetatable({}, {
 			__index = function(self, name)
 				local item = { Name = name, Value = 0, EnumType = category }
@@ -125,7 +129,7 @@ local Enum = setmetatable({}, {
 				return item
 			end,
 		})
-		rawset(Enum, category, bucket)
+		rawset(target, category, bucket)
 		return bucket
 	end,
 })

@@ -99,7 +99,13 @@ function Spring:IsSettled()
 end
 
 -- Semi-implicit Euler with sub-stepping so fast frames stay stable.
+-- A sleeping spring is at rest: stepping it again is a no-op, so a stray
+-- tick cannot wake it up or repaint anything.
 function Spring:Step(deltaTime)
+	if self.Asleep then
+		return
+	end
+
 	local stiffness, damping, mass = self.Stiffness, self.Damping, self.Mass
 	local steps = math.max(1, math.ceil(deltaTime / MAX_STEP))
 	local step = deltaTime / steps

@@ -258,7 +258,9 @@ function Section:SetExpanded(expanded)
 	end
 end
 
-function Section:Toggle()
+-- Named ToggleExpanded rather than Toggle, because Creator.mixin puts the
+-- Toggle widget factory on the section: section:Toggle({...}) makes a switch.
+function Section:ToggleExpanded()
 	self:SetExpanded(not self.Expanded)
 end
 

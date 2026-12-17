@@ -105,7 +105,7 @@ pixel for pixel.
 | `page:Dropdown{ Name, Options, State, Callback }` | `:SetOptions`, `:SetOpen` |
 | `page:Input{ Name, Placeholder, Text, Width, Callback }` | Callback gets `(self, text, enterPressed)` |
 | `page:Keybind{ Name, State, Callback }` | Backspace clears, Escape cancels |
-| `page:Section{ Name, Collapsed }` | Returns a container: nest controls in it |
+| `page:Section{ Name, Collapsed }` | Returns a container: nest controls in it; `section:SetExpanded(bool)` / `section:ToggleExpanded()` |
 | `page:Divider{ Gap }`, `page:Space(h)` | |
 
 `page` is a `Tab` or a `Section`. Both accept widgets directly.
@@ -116,6 +116,8 @@ pixel for pixel.
 window:Tab({ Name = "Home", Icon = "❄" })
 window:SelectTab(tab)
 window:SetTitle("New title")
+window:SetPosition(24, 24)   -- clamped to the screen, cancels a drag
+window:GetPosition()
 window:SetMinimized(true)
 window:Close()           -- Destroy(), or your OnClose
 window:Destroy()

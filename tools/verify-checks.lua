@@ -317,6 +317,15 @@ local showcaseOk, showcaseErr = pcall(function()
 end)
 check("showcase bundle runs end to end", showcaseOk, showcaseErr)
 
+-- Anything the library warned about so far is something that went wrong. The
+-- suite below triggers warnings on purpose (a broken callback, a bad preset),
+-- so it is only this stretch that must be silent.
+local libraryWarnings = warningList()
+check("library run logs no warnings", #libraryWarnings == 0, libraryWarnings[1])
+for index = 1, #libraryWarnings do
+	print("  WARN  " .. tostring(libraryWarnings[index]))
+end
+
 ------------------------------------------------------------------ the suite
 
 -- The built-in suite is the one users run in game, so it runs here too. Its
@@ -337,12 +346,6 @@ if type(report) == "table" then
 end
 
 --------------------------------------------------------------------- summary
-
-local drained = warningList()
-check("no warnings were logged", #drained == 0, #drained > 0 and drained[1] or nil)
-for index = 1, #drained do
-	print("  WARN  " .. tostring(drained[index]))
-end
 
 print(string.format("verify: %d passed, %d failed", passed, failed))
 

@@ -143,13 +143,21 @@ local function testMaid()
 	maid:clean()
 	check("maid cleans everything", cleanCount == 2 and connection.Connected == false)
 
+	-- A cleaned maid is still usable: it only runs what it holds on destroy.
 	local late = 0
 	maid:add(function()
 		late += 1
 	end)
-	check("maid cleans tasks added after clean", late == 1)
-
+	check("maid keeps tasks added after clean", late == 0)
 	maid:destroy()
+	check("maid destroy runs the late task", late == 1)
+
+	-- Anything added after destroy is cleaned immediately.
+	local after = 0
+	maid:add(function()
+		after += 1
+	end)
+	check("maid cleans tasks added after destroy", after == 1)
 	check("maid destroy is idempotent", pcall(function()
 		maid:destroy()
 	end))
@@ -387,9 +395,9 @@ local function testUI()
 	check("section collapses", section.Expanded == false)
 	section:SetExpanded(true)
 	check("section expands", section.Expanded == true)
-	section:Toggle()
+	section:ToggleExpanded()
 	check("section toggles", section.Expanded == false)
-	section:Toggle()
+	section:ToggleExpanded()
 
 	local collapsed = page:Section({ Name = "Collapsed", Collapsed = true })
 	check("section starts collapsed", collapsed.Expanded == false and collapsed.Wrapper.Visible == false)

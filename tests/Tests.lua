@@ -428,6 +428,7 @@ local function testUI()
 		library:SetTheme("cocoa")
 	end)
 	check("theme switching repaints", okThemes)
+	library:SetTheme("eggnog")
 	check("light theme is light", library.Theme:Get("Text").R < 0.4 and library.Theme:Get("Surface").R > 0.9)
 
 	library:SetTheme("candy")

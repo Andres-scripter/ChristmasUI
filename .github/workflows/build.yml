@@ -10,6 +10,11 @@ on:
       - "build.lua"
       - "tools/**"
       - ".github/workflows/build.yml"
+  # The rebuilt bundles are committed back below. A commit that only touches
+  # dist/ does not match the paths above, so this cannot loop.
+
+permissions:
+  contents: write
 
 jobs:
   bundle:
@@ -30,8 +35,8 @@ jobs:
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.4
 
-      # build.lua is plain Lua 5.4; it invokes the Luau CLI for every module, so
-      # a syntax error stops the build here rather than in an executor.
+      # build.lua is plain Lua 5.4; it invokes the Luau compiler for every
+      # module, so a syntax error stops the build here rather than in an executor.
       - name: Bundle
         run: lua5.4 build.lua
 
@@ -46,13 +51,28 @@ jobs:
           echo "all bundles compile"
 
       # Exercises the runtime against a stubbed Roblox API: builds a real
-      # library, window, tabs, every widget and toasts, then tears it all down.
-      # compose.lua joins the stubs, the bundles and the assertions into one
-      # chunk, because the Luau CLI has no `io` and a read-only `_G`.
+      # library, window, tabs, every widget and toasts, then tears it all down,
+      # and runs the in-game suite. compose.lua joins the stubs, the bundles
+      # and the assertions into one chunk, because the Luau CLI has no `io`
+      # and a read-only `_G`.
       - name: Runtime checks
         run: |
           lua5.4 tools/compose.lua
           luau tools/verify.luau
+
+      # The shipped file has to match the sources it was built from: commit the
+      # rebuilt bundles so `dist/ChristmasUI.lua` is always the current build.
+      - name: Commit the rebuilt bundles
+        run: |
+          if [ -n "$(git status --porcelain dist)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dist
+            git commit -m "chore: rebuild dist bundles"
+            git push
+          else
+            echo "dist is already up to date"
+          fi
 
       - name: Show output files
         run: ls -la dist

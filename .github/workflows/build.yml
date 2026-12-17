@@ -23,9 +23,9 @@ jobs:
         run: |
           curl -sSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
           unzip -o luau.zip -d luau
-          chmod +x luau/luau
+          chmod +x luau/luau luau/luau-compile luau/luau-analyze
           echo "$PWD/luau" >> "$GITHUB_PATH"
-          luau/luau --version
+          luau/luau-compile --help | head -5
 
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.4
@@ -41,8 +41,9 @@ jobs:
         run: |
           for file in dist/ChristmasUI.lua dist/ChristmasUI.Library.lua dist/ChristmasUI.Tests.lua; do
             echo "== $file"
-            luau --compile=null "$file"
+            luau-compile --binary "$file" > /dev/null
           done
+          echo "all bundles compile"
 
       # Exercises the runtime pieces that need no renderer against a stubbed
       # Roblox API: easing, maths, signal, maid, theme, spring, clock.

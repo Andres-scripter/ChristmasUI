@@ -212,8 +212,13 @@ function Fx.lights(parent, options)
 			if halo then
 				halo.BackgroundTransparency = Util.lerp(0.94, 0.7, wave)
 			end
-			local scale = 0.82 + wave * 0.34
-			dot.Parent.Size = UDim2.fromOffset(size * scale, size * scale)
+			-- The wrapper around the dot carries the size, so the dot's own
+			-- 1x1 scale keeps its rounding correct at every size.
+			local wrapper = dot.Parent
+			if wrapper then
+				local scale = 0.82 + wave * 0.34
+				wrapper.Size = UDim2.fromOffset(size * scale, size * scale)
+			end
 		end
 	end)
 

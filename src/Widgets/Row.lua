@@ -222,7 +222,6 @@ function Row:_paint()
 	self.Rim.BackgroundColor3 = theme:Get("Text")
 	self.Rim.BackgroundTransparency = self.Hovered and 0.9 or 0.94
 end
-
 -- Adds a right-aligned chip: the standard way to show a value or key.
 function Row:Chip(width, text, options)
 	options = options or {}
@@ -243,12 +242,13 @@ function Row:Chip(width, text, options)
 		Parent = self.Frame,
 	})
 	Util.corner(chip, options.Radius or 8)
-	chip.UIStroke = Util.stroke(chip, theme and theme:Get("Stroke") or Color3.new(1, 1, 1), 0.9, 1)
+	local chipStroke = Util.stroke(chip, theme and theme:Get("Stroke") or Color3.new(1, 1, 1), 0.9, 1)
+	chip.UIStroke = chipStroke
 
 	self._chipTheme = theme and theme:Subscribe(function()
 		chip.BackgroundColor3 = theme:Get("Surface2")
 		chip.TextColor3 = options.Accent and theme:Get("Accent") or theme:Get("Text")
-		chip.UIStroke.Color = theme:Get("Stroke")
+		chipStroke.Color = theme:Get("Stroke")
 	end)
 
 	return chip

@@ -131,14 +131,14 @@ end
 -- Sanity pass over each module before it is bundled.
 --
 -- The sources are Luau, so plain Lua 5.4 cannot parse them (`+=`, `continue`,
--- `::T` types). When the Luau CLI is on the PATH it compiles each module for
--- real; otherwise the bundle is still written and CI's Luau step does the
--- checking. Set CHRISTMASUI_LUAU to point at a specific binary.
+-- `::T` types). When the Luau compiler is on the PATH each module is compiled
+-- for real; otherwise the bundle is still written and CI compiles it. Set
+-- CHRISTMASUI_LUAU to point at a specific binary.
 local function findLuau()
-	local candidates = { os.getenv("CHRISTMASUI_LUAU"), "luau" }
+	local candidates = { os.getenv("CHRISTMASUI_LUAU"), "luau-compile" }
 	for _, candidate in ipairs(candidates) do
 		if candidate and candidate ~= "" then
-			local ok = os.execute(candidate .. " --version >/dev/null 2>&1")
+			local ok = os.execute(candidate .. " --help >/dev/null 2>&1")
 			if ok == 0 or ok == true then
 				return candidate
 			end
@@ -156,10 +156,10 @@ local function lint(name, source)
 		return true
 	end
 
-	-- `luau file` compiles and runs; a syntax error exits non-zero. The module
-	-- returns a table, which the CLI simply ignores.
+	-- luau-compile parses and compiles without running, which is what a Roblox
+	-- script needs (it references `game`, so executing it would fail).
 	fs.write(lintScratch, source)
-	local ok = os.execute(LUAU .. " " .. lintScratch .. " >/dev/null 2>&1")
+	local ok = os.execute(LUAU .. " --binary " .. lintScratch .. " >/dev/null 2>&1")
 	os.remove(lintScratch)
 
 	if not (ok == 0 or ok == true) then

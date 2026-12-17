@@ -317,6 +317,25 @@ local showcaseOk, showcaseErr = pcall(function()
 end)
 check("showcase bundle runs end to end", showcaseOk, showcaseErr)
 
+------------------------------------------------------------------ the suite
+
+-- The built-in suite is the one users run in game, so it runs here too. Its
+-- bundle ends with `return require("Tests").run()`, which gives the report.
+local report = nil
+local suiteOk, suiteErr = pcall(function()
+	report = __loadSuite()
+end)
+check("in-game suite runs", suiteOk, suiteErr)
+check("in-game suite returns a report", type(report) == "table" and type(report.Failed) == "number")
+
+if type(report) == "table" then
+	check("in-game suite has checks", (report.Passed or 0) > 0)
+	check("in-game suite passes", report.Failed == 0, report.Failed)
+	for _, failure in ipairs(report.Failures or {}) do
+		print("  SUITE FAIL  " .. tostring(failure))
+	end
+end
+
 --------------------------------------------------------------------- summary
 
 local drained = warningList()

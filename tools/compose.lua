@@ -40,6 +40,7 @@ local parts = {
 	readFile("tools/roblox-stubs.lua"),
 	wrap("__loadLibrary", "dist/ChristmasUI.Library.lua"),
 	wrap("__loadShowcase", "dist/ChristmasUI.lua"),
+	wrap("__loadSuite", "dist/ChristmasUI.Tests.lua"),
 	readFile("tools/verify-checks.lua"),
 }
 

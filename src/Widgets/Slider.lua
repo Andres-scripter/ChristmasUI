@@ -149,15 +149,18 @@ function Slider.new(container, options)
 		end,
 	})
 
+	-- The range is read off the slider, not captured: SetRange can change it
+	-- after construction, and the knob has to follow the new bounds.
 	local function alphaOf(value)
-		if max == min then
+		local low, high = self.Min, self.Max
+		if high == low then
 			return 0
 		end
-		return Util.clamp((value - min) / (max - min), 0, 1)
+		return Util.clamp((value - low) / (high - low), 0, 1)
 	end
 
 	local function quantize(value)
-		value = Util.clamp(value, min, max)
+		value = Util.clamp(value, self.Min, self.Max)
 		if self.Decimals <= 0 then
 			return math.floor(value + 0.5)
 		end
@@ -192,7 +195,7 @@ function Slider.new(container, options)
 			return
 		end
 		local alpha = Util.clamp((input.Position.X - self.Track.AbsolutePosition.X) / width, 0, 1)
-		setValue(min + (max - min) * alpha, false, false)
+		setValue(self.Min + (self.Max - self.Min) * alpha, false, false)
 	end
 
 	hit.InputBegan:Connect(function(input)

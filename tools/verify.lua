@@ -23,6 +23,7 @@ local function check(name, condition, detail)
 	else
 		failed += 1
 		failures[#failures + 1] = name .. (detail and (": " .. tostring(detail)) or "")
+	end
 end
 
 local function near(a, b, epsilon)
@@ -31,40 +32,56 @@ end
 
 --------------------------------------------------------------------- stubs
 
--- A signal-shaped object: Connect returns something with Disconnect.
+-- A signal-shaped object: Connect/Once return something with Disconnect.
 local function makeSignal()
 	local handlers = {}
-	return {
-		Connect = function(_, callback)
-			local entry = { Callback = callback, Connected = true }
-			handlers[#handlers + 1] = entry
-			return {
-				Connected = true,
-				Disconnect = function(self)
-					entry.Connected = false
-					self.Connected = false
-				end,
-			}
-		end,
-		Fire = function(_, ...)
-			for _, entry in ipairs(handlers) do
-				if entry.Connected then
-					entry.Callback(...)
-				end
+
+	local signal = {}
+
+	function signal:Connect(callback)
+		local entry = { Callback = callback, Connected = true }
+		handlers[#handlers + 1] = entry
+		return {
+			Connected = true,
+			Disconnect = function(self)
+				entry.Connected = false
+				self.Connected = false
+			end,
+		}
+	end
+
+	function signal:Once(callback)
+		local connection
+		connection = self:Connect(function(...)
+			connection:Disconnect()
+			callback(...)
+		end)
+		return connection
+	end
+
+	function signal:Fire(...)
+		for _, entry in ipairs(handlers) do
+			if entry.Connected then
+				entry.Callback(...)
 			end
-		end,
-	}
+		end
+	end
+
+	return signal
 end
 
 local function makeColor()
 	local Color = {}
 	Color.__index = Color
+
 	function Color.new(r, g, b)
 		return setmetatable({ R = r or 0, G = g or 0, B = b or 0 }, Color)
 	end
+
 	Color.fromRGB = function(r, g, b)
 		return Color.new((r or 0) / 255, (g or 0) / 255, (b or 0) / 255)
 	end
+
 	return Color
 end
 
@@ -72,6 +89,7 @@ local Color3 = makeColor()
 
 local Vector2 = {}
 Vector2.__index = Vector2
+
 function Vector2.new(x, y)
 	return setmetatable({
 		X = x or 0,
@@ -79,6 +97,7 @@ function Vector2.new(x, y)
 		Magnitude = math.sqrt((x or 0) ^ 2 + (y or 0) ^ 2),
 	}, Vector2)
 end
+
 Vector2.__add = function(a, b)
 	return Vector2.new(a.X + b.X, a.Y + b.Y)
 end
@@ -143,7 +162,18 @@ function Instance.new(className)
 	object.Focused = makeSignal()
 	object.FocusLost = makeSignal()
 
-	function object.FindFirstChildOfClass()
+	-- The stub's own children are kept on `children`, not as real instances, so
+	-- a lookup for a child class (a UIStroke, a UIGradient) must be explicit.
+	function object.FindFirstChildOfClass(_, className)
+		for _, child in ipairs(object.children) do
+			if child.ClassName == className then
+				return child
+			end
+		end
+		return nil
+	end
+
+	function object.FindFirstChild()
 		return nil
 	end
 

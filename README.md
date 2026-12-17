@@ -168,11 +168,12 @@ three files into `dist/`:
 lua5.4 build.lua      # or: luau build.lua
 ```
 
-The build parses every module with `load()` first, so a syntax error fails the
-build instead of the executor. Pushing to `main` runs the same thing on GitHub
-Actions (`.github/workflows/build.yml`) and uploads `dist/` as an artifact;
-`tools/verify.lua` also exercises the pure-Lua parts (easing, maths, signal,
-maid, theme, spring, clock) against a stubbed Roblox API.
+Every push to `main` runs the same thing on GitHub Actions
+(`.github/workflows/build.yml`): the Luau compiler checks every module and
+every finished bundle, `tools/verify.luau` drives a real library, window,
+tabs, widgets and toasts against a stubbed Roblox API for 120 frames, the
+in-game suite is run, and the rebuilt `dist/` is committed back. The three
+bundles are also uploaded as the `ChristmasUI-dist` artifact.
 
 ## Tests
 

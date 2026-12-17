@@ -284,6 +284,25 @@ local instanceMeta = {
 		if value ~= nil then
 			return value
 		end
+		-- A GuiObject's pixel size follows its Size, so a window built at
+		-- Size = UDim2.fromOffset(560, 420) measures 560x420. There is no
+		-- layout engine here, so a scale axis has nothing to resolve against
+		-- and falls back to a nominal size: that keeps placement code from
+		-- bailing out early. Real layout is covered in-game.
+		if key == "AbsoluteSize" then
+			local size = rawget(self, "Size")
+			local x, y = 0, 0
+			if type(size) == "table" and type(size.X) == "table" and type(size.Y) == "table" then
+				x, y = size.X.Offset or 0, size.Y.Offset or 0
+			end
+			if x <= 0 then
+				x = 120
+			end
+			if y <= 0 then
+				y = 24
+			end
+			return Vector2.new(x, y)
+		end
 		return instanceMethods[key]
 	end,
 
@@ -322,7 +341,6 @@ function Instance.new(className)
 		Name = className,
 		children = {},
 		AbsolutePosition = Vector2.new(0, 0),
-		AbsoluteSize = Vector2.new(120, 24),
 		Text = "",
 		Visible = true,
 		TextBounds = Vector2.new(40, 14),
@@ -389,6 +407,23 @@ local workspace = {
 		end,
 	},
 }
+
+-- Frames nobody drives in a headless run, so the checks pump the frame signal
+-- by hand. Each tick runs the library's clock, which drives the snow, stars,
+-- aurora, lights, stripes, shimmer, glow and every spring.
+local function tick(seconds)
+	local runService = services.RunService
+	if not runService then
+		runService = game.GetService(game, "RunService")
+	end
+	runService.RenderStepped:Fire(seconds or 1 / 60)
+end
+
+local function tickCount(count, seconds)
+	for _ = 1, count or 1 do
+		tick(seconds or 1 / 60)
+	end
+end
 
 -- The library calls Font.fromName / Font.fromEnum as globals. This local is
 -- named so it can never be confused with Enum.Font, which the library also

@@ -198,6 +198,66 @@ if UI and UI.new then
 			check("divider builds", page:Divider() ~= nil)
 			page:Space(8)
 
+			-- Frames: the animation clock, snow, stars, aurora, lights, the
+			-- springs and every effect run here. A broken tick only shows up
+			-- at runtime, which is why the harness pumps it by hand.
+			local tickOk, tickErr = pcall(function()
+				tickCount(120, 1 / 60)
+			end)
+			check("120 animation frames run cleanly", tickOk, tickErr)
+
+			-- Dragging the window: press on the header, move the mouse, let go.
+			-- The drag spring, the clamping and the InputChanged handler only
+			-- run while a drag is live, so the harness drives them.
+			local dragOk, dragErr = pcall(function()
+				local header = window.Header
+				local input = game.GetService(game, "UserInputService")
+				local press = {
+					UserInputType = Enum.UserInputType.MouseButton1,
+					Position = Vector2.new(300, 160),
+				}
+
+				local startX = window.Frame.Position.X.Offset
+				header.InputBegan:Fire(press)
+				check("drag starts", window.Dragging == true)
+
+				for step = 1, 20 do
+					input.InputChanged:Fire({
+						UserInputType = Enum.UserInputType.MouseMovement,
+						Position = Vector2.new(200, 160),
+					})
+					tick(1 / 60)
+				end
+				local movedX = window.Frame.Position.X.Offset
+				check("drag moves the window", movedX < startX)
+
+				input.InputEnded:Fire(press)
+				check("drag ends", window.Dragging == false)
+
+				-- Dragging off screen is clamped inside the viewport.
+				header.InputBegan:Fire(press)
+				input.InputChanged:Fire({
+					UserInputType = Enum.UserInputType.MouseMovement,
+					Position = Vector2.new(99999, 99999),
+				})
+				for step = 1, 30 do
+					tick(1 / 60)
+				end
+				check(
+					"drag clamps to the viewport",
+					window.Frame.Position.X.Offset <= 1280 - window.Size.X
+						and window.Frame.Position.Y.Offset <= 720 - window.Size.Y
+				)
+				input.InputEnded:Fire(press)
+
+				window:SetPosition(40, 40)
+				check(
+					"window position can be set",
+					window.Frame.Position.X.Offset == 40 and window.Frame.Position.Y.Offset == 40
+				)
+			end)
+			check("window dragging runs cleanly", dragOk, dragErr)
+
 			local second = window:Tab("Second")
 			window:SelectTab(second)
 			check("tab switch hides the old page", second.Page.Visible == true and page.Page.Visible == false)

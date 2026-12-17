@@ -593,6 +593,34 @@ function Window:SetTitle(text)
 	end
 end
 
+-- Moves the window, clamped to the screen. Cancels a drag in progress, so the
+-- result is where the window ends up, not where the spring was heading.
+function Window:SetPosition(x, y)
+	if self.Destroyed or not self.Frame then
+		return
+	end
+	local viewport = self.UI:Viewport()
+	local size = self.Frame.AbsoluteSize
+	local target = Vector2.new(
+		Util.clamp(x or 0, 0, math.max(0, viewport.X - size.X)),
+		Util.clamp(y or 0, 0, math.max(0, viewport.Y - math.min(size.Y, TITLE_AREA + 2)))
+	)
+	self.Dragging = false
+	if self.DragSpring then
+		self.DragSpring:SetValue(target)
+	else
+		self.Frame.Position = UDim2.fromOffset(math.floor(target.X), math.floor(target.Y))
+	end
+end
+
+function Window:GetPosition()
+	if not self.Frame then
+		return Vector2.new(0, 0)
+	end
+	local position = self.Frame.Position
+	return Vector2.new(position.X.Offset, position.Y.Offset)
+end
+
 function Window:SetSubtitle(text)
 	self.Subtitle = text
 	if self.SubtitleLabel then

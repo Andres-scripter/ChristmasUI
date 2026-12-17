@@ -162,12 +162,31 @@ function Vector2.__mul(a, b)
 	return Vector2.new(a.X * b.X, a.Y * b.Y)
 end
 
+function Vector2.__div(a, b)
+	if type(b) == "number" then
+		return Vector2.new(a.X / b, a.Y / b)
+	end
+	return Vector2.new(a.X / b.X, a.Y / b.Y)
+end
+
+function Vector2.__unm(a)
+	return Vector2.new(-a.X, -a.Y)
+end
+
 local UDim = {}
 UDim.__index = UDim
 UDim.__rbxclass = "UDim"
 
 function UDim.new(scale, offset)
 	return setmetatable({ Scale = scale or 0, Offset = offset or 0 }, UDim)
+end
+
+function UDim.__add(a, b)
+	return UDim.new(a.Scale + b.Scale, a.Offset + b.Offset)
+end
+
+function UDim.__sub(a, b)
+	return UDim.new(a.Scale - b.Scale, a.Offset - b.Offset)
 end
 
 local UDim2 = {}
@@ -184,6 +203,24 @@ end
 
 function UDim2.fromOffset(x, y)
 	return UDim2.new(0, x, 0, y)
+end
+
+function UDim2.__add(a, b)
+	return UDim2.new(
+		a.X.Scale + b.X.Scale,
+		a.X.Offset + b.X.Offset,
+		a.Y.Scale + b.Y.Scale,
+		a.Y.Offset + b.Y.Offset
+	)
+end
+
+function UDim2.__sub(a, b)
+	return UDim2.new(
+		a.X.Scale - b.X.Scale,
+		a.X.Offset - b.X.Offset,
+		a.Y.Scale - b.Y.Scale,
+		a.Y.Offset - b.Y.Offset
+	)
 end
 
 -- Enums resolve lazily and are cached, so Enum.KeyCode.E is one object.

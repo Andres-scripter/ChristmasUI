@@ -9,6 +9,77 @@
 -- Nothing here returns: a `return` in the middle of the combined chunk would
 -- end it. The names are simply locals, picked up by the code that follows.
 
+-- task, first: the stubs below schedule with it, and a local is only visible
+-- from the point it is declared.
+-- Frames nobody drives in a headless run, so spawned work runs immediately and
+-- delayed work waits in a queue the checks flush by hand (`task.advance(sec)`).
+-- That keeps `task.delay(duration, destroy)` from destroying a toast the moment
+-- it is created.
+local pending = {}
+local pendingId = 0
+local now = 0
+
+local task = {}
+
+function task.spawn(callback, ...)
+	callback(...)
+end
+
+function task.defer(callback, ...)
+	callback(...)
+end
+
+function task.wait(seconds)
+	return seconds or 0
+end
+
+function task.delay(seconds, callback, ...)
+	pendingId += 1
+	pending[pendingId] = {
+		At = now + math.max(0, seconds or 0),
+		Callback = callback,
+		Args = { ... },
+	}
+end
+
+-- Runs every delayed callback whose time has come, in order.
+function task.advance(seconds)
+	now += seconds or 0
+
+	local due = {}
+	for id, entry in next, pending do
+		if entry.At <= now then
+			due[#due + 1] = entry
+			pending[id] = nil
+		end
+	end
+
+	table.sort(due, function(a, b)
+		return a.At < b.At
+	end)
+
+	for index = 1, #due do
+		local entry = due[index]
+		entry.Callback(table.unpack(entry.Args))
+	end
+end
+
+-- Warnings are collected rather than printed: anything the library warns about
+-- is something that went wrong, so the checks fail on a non-empty list.
+local warnings = {}
+
+local function warn(...)
+	local message = {}
+	for index = 1, select("#", ...) do
+		message[index] = tostring(select(index, ...))
+	end
+	warnings[#warnings + 1] = table.concat(message, " ")
+end
+
+local function warningList()
+	return warnings
+end
+
 local function makeSignal()
 	local handlers = {}
 
@@ -355,83 +426,6 @@ function TweenInfo.new(duration, style, direction)
 		Direction = direction,
 		__rbxclass = "TweenInfo",
 	}
-end
-
--- task: the Luau scheduler. Frames nobody drives in a headless run, so spawned
--- work runs immediately and delayed work waits in a queue the checks flush by
--- hand (`task.advance(seconds)`). That keeps `task.delay(duration, destroy)`
--- from destroying a toast the moment it is created.
-local pending = {}
-local pendingId = 0
-local now = 0
-
-local task = {}
-
-function task.spawn(callback, ...)
-	callback(...)
-end
-
-function task.defer(callback, ...)
-	callback(...)
-end
-
-function task.wait(seconds)
-	return seconds or 0
-end
-
-function task.delay(seconds, callback, ...)
-	pendingId += 1
-	pending[pendingId] = {
-		At = now + math.max(0, seconds or 0),
-		Callback = callback,
-		Args = { ... },
-	}
-end
-
--- Runs every delayed callback whose time has come, in order.
-function task.advance(seconds)
-	now += seconds or 0
-
-	local due = {}
-	for id, entry in next, pending do
-		if entry.At <= now then
-			due[#due + 1] = entry
-			pending[id] = nil
-		end
-	end
-
-	table.sort(due, function(a, b)
-		return a.At < b.At
-	end)
-
-	for index = 1, #due do
-		local entry = due[index]
-		entry.Callback(table.unpack(entry.Args))
-	end
-end
-
-function task.pending()
-	local count = 0
-	for _ in next, pending do
-		count += 1
-	end
-	return count
-end
-
--- Warnings are collected rather than printed: anything the library warns about
--- is something that went wrong, so the checks fail on a non-empty list.
-local warnings = {}
-
-local function warn(...)
-	local message = {}
-	for index = 1, select("#", ...) do
-		message[index] = tostring(select(index, ...))
-	end
-	warnings[#warnings + 1] = table.concat(message, " ")
-end
-
-local function warningList()
-	return warnings
 end
 
 -- typeof, narrowed for the stub types. Being a local, this shadows the builtin

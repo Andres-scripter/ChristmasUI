@@ -102,13 +102,10 @@ function Section.new(container, options)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -110, 1, 0),
+		Size = UDim2.new(1, -54, 1, 0),
 		Position = UDim2.fromOffset(38, 0),
 		Parent = header,
 	})
-	-- A little letter spacing imitation: a wider tracking via a second glyph
-	-- is overkill, so the caps text plus weight carries it.
-	self.Title.Size = UDim2.new(1, -60, 1, 0)
 
 	-- A hairline that fades out to the right, under the header.
 	self.Line = Util.create("Frame", {

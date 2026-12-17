@@ -128,22 +128,44 @@ function fs.write(path, content)
 	handle:close()
 end
 
--- A cheap sanity pass over each module before it is bundled: if the host has a
--- compiler (Luau CLI, Lua with loadstring) the source is actually parse-tested,
--- so a stray `end` fails the build here instead of in the executor.
-local compiler = loadstring or load
+-- Sanity pass over each module before it is bundled.
+--
+-- The sources are Luau, so plain Lua 5.4 cannot parse them (`+=`, `continue`,
+-- `::T` types). When the Luau CLI is on the PATH it compiles each module for
+-- real; otherwise the bundle is still written and CI's Luau step does the
+-- checking. Set CHRISTMASUI_LUAU to point at a specific binary.
+local function findLuau()
+	local candidates = { os.getenv("CHRISTMASUI_LUAU"), "luau" }
+	for _, candidate in ipairs(candidates) do
+		if candidate and candidate ~= "" then
+			local ok = os.execute(candidate .. " --version >/dev/null 2>&1")
+			if ok == 0 or ok == true then
+				return candidate
+			end
+		end
+	end
+	return nil
+end
+
+local LUAU = findLuau()
+
+local lintScratch = "dist/.lint.lua"
 
 local function lint(name, source)
-	if type(compiler) ~= "function" then
+	if not LUAU then
 		return true
 	end
 
-	local chunk, err = compiler(source, "=" .. name)
-	if chunk then
-		return true
-	end
+	-- `luau file` compiles and runs; a syntax error exits non-zero. The module
+	-- returns a table, which the CLI simply ignores.
+	fs.write(lintScratch, source)
+	local ok = os.execute(LUAU .. " " .. lintScratch .. " >/dev/null 2>&1")
+	os.remove(lintScratch)
 
-	error(string.format("[build] %s does not compile: %s", name, tostring(err)))
+	if not (ok == 0 or ok == true) then
+		error(string.format("[build] %s does not compile under Luau", name))
+	end
+	return true
 end
 
 local function header(path, target)
@@ -230,7 +252,7 @@ end
 local written = 0
 for _, target in ipairs(TARGETS) do
 	local size = build(target)
-	written += 1
+	written = written + 1
 	print(string.format("[build] wrote %s (%d bytes, %d modules)", target.Path, size, #MANIFEST))
 end
 print(string.format("[build] done: %d files written, ChristmasUI v%s", written, VERSION))

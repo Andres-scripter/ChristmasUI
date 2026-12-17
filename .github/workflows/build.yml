@@ -18,17 +18,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # The sources are Luau, so the real compiler is what proves they parse.
+      - name: Install Luau
+        run: |
+          curl -sSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -o luau.zip -d luau
+          chmod +x luau/luau
+          echo "$PWD/luau" >> "$GITHUB_PATH"
+          luau/luau --version
+
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.4
 
-      # build.lua parses every module with load() before bundling, so a syntax
-      # error fails the build here rather than in a Roblox executor.
+      # build.lua is plain Lua 5.4; it invokes the Luau CLI for every module, so
+      # a syntax error stops the build here rather than in an executor.
       - name: Bundle
         run: lua5.4 build.lua
 
-      # Runs the pure-Lua parts of the suite (easing, maths, signal, maid,
-      # spring, clock) against a stubbed Roblox API, plus the module lint.
-      - name: Verify
+      # Compiles the finished bundles: this is the check that the file people
+      # actually run is valid Luau, not just the modules it was built from.
+      - name: Check the bundles
+        run: |
+          for file in dist/ChristmasUI.lua dist/ChristmasUI.Library.lua dist/ChristmasUI.Tests.lua; do
+            echo "== $file"
+            luau --compile=null "$file"
+          done
+
+      # Exercises the runtime pieces that need no renderer against a stubbed
+      # Roblox API: easing, maths, signal, maid, theme, spring, clock.
+      - name: Runtime checks
         run: lua5.4 tools/verify.lua
 
       - name: Show output files

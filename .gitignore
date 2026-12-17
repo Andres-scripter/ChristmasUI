@@ -1,0 +1,7 @@
+# Build output: regenerate with `lua build.lua` (or the CI workflow).
+# Uncomment the line below if you would rather not commit the bundles.
+# dist/
+
+# OS noise
+.DS_Store
+Thumbs.db

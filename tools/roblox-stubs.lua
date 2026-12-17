@@ -1,14 +1,13 @@
 -- tools/roblox-stubs.lua
 -- The slice of the Roblox API the library touches, as real Luau locals.
 --
--- This file is not run on its own: tools/verify.lua concatenates it in front of
--- a built bundle, so `game`, `Instance`, `Color3` and friends resolve as
--- upvalues inside the bundle. The Luau CLI then runs the combined chunk, which
--- is how the library gets exercised without Roblox. Declaring them as locals is
--- what makes it work — the CLI's _G is read-only.
+-- This file is not run on its own. tools/compose.lua concatenates it with a
+-- built bundle and tools/verify.lua into one chunk, so `game`, `Instance`,
+-- `Color3` and friends resolve as upvalues inside the library, exactly as they
+-- would in Roblox. That is how the library gets exercised without a renderer.
 --
--- The chunk ends by returning `__stub`, so the harness can reuse the same
--- colour/vector types in its own assertions.
+-- Nothing here returns: a `return` in the middle of the combined chunk would
+-- end it. The names are simply locals, picked up by the code that follows.
 
 local function makeSignal()
 	local handlers = {}
@@ -354,16 +353,3 @@ local function typeof(value)
 	end
 	return rawTypeof(value)
 end
-
-return {
-	Color3 = Color3,
-	Vector2 = Vector2,
-	UDim = UDim,
-	UDim2 = UDim2,
-	Enum = Enum,
-	Instance = Instance,
-	game = game,
-	workspace = workspace,
-	services = services,
-	makeSignal = makeSignal,
-}

@@ -47,10 +47,12 @@ jobs:
 
       # Exercises the runtime against a stubbed Roblox API: builds a real
       # library, window, tabs, every widget and toasts, then tears it all down.
+      # compose.lua joins the stubs, the bundles and the assertions into one
+      # chunk, because the Luau CLI has no `io` and a read-only `_G`.
       - name: Runtime checks
         run: |
-          luau-compile --binary tools/verify.lua > /dev/null
-          luau tools/verify.lua
+          lua5.4 tools/compose.lua
+          luau tools/verify.luau
 
       - name: Show output files
         run: ls -la dist

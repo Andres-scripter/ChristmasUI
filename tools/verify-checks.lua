@@ -1,24 +1,13 @@
--- tools/verify.lua
--- A runtime harness: stubs the slice of the Roblox API the library touches,
--- loads a built bundle, and drives it with real assertions — library, theme
--- switching, window, tabs, every widget, toasts and teardown.
+-- tools/verify-checks.lua
+-- The assertions of the runtime harness. tools/compose.lua concatenates this
+-- after the Roblox stubs and the built bundles, so `UI`, `Vector2`, `Enum` and
+-- friends are already in scope when this runs.
 --
---   luau tools/verify.lua
+--   LUAU=tools/verify.luau
 --
 -- Roblox-only behaviour (automatic layout, real input, tween visuals) is
 -- covered by the in-game suite in tests/Tests.lua. This catches the logic bugs
 -- that would otherwise only appear once a user runs the script.
---
--- Exit code is non-zero when anything fails, so CI stops.
---
--- How it works: tools/roblox-stubs.lua is prepended to the bundle and the whole
--- chunk is compiled at once, so the library's global reads (`game`,
--- `Instance`, `Color3`) resolve to the stub locals. Luau's own `require` is
--- left alone; the bundle defines its own private one.
-
-local STUBS = "tools/roblox-stubs.lua"
-local BUNDLE = "dist/ChristmasUI.lua"
-local LIBRARY = "dist/ChristmasUI.Library.lua"
 
 local passed = 0
 local failed = 0
@@ -33,60 +22,26 @@ local function check(name, condition, detail)
 	end
 end
 
-local function readFile(path)
-	local handle = assert(io.open(path, "rb"), "missing file (run build.lua first): " .. path)
-	local contents = handle:read("*a")
-	handle:close()
-	return contents
-end
-
--- Builds one chunk: stubs first (as locals), then the bundle. The bundle's
--- trailing `return` becomes the chunk's return value.
-local stubs = readFile(STUBS)
-
-local function loadWithStubs(bundlePath)
-	local source = stubs .. "\n\n" .. readFile(bundlePath)
-	local chunk, err = loadstring(source, "=" .. bundlePath)
-	if not chunk then
-		error("does not compile: " .. tostring(err))
-	end
-	return chunk()
-end
-
----------------------------------------------------------------- library only
-
--- The stubs first, so the harness can use the same Vector2/Enum as the library.
-local SIM = nil
-do
-	local ok, probe = pcall(function()
-		return loadstring(stubs .. "\n\nreturn __stub", "=stubs")()
-	end)
-	if ok then
-		SIM = probe
-	end
-end
-check("stubs load", SIM ~= nil)
-
-local Vector2 = SIM and SIM.Vector2
-local Enum = SIM and SIM.Enum
+----------------------------------------------------------------- the library
 
 local UI = nil
 local loaded, loadErr = pcall(function()
-	UI = loadWithStubs(LIBRARY)
+	UI = __loadLibrary()
 end)
 
 check("library bundle loads", loaded, loadErr)
 check("library bundle returns UI", type(UI) == "table" and type(UI.new) == "function")
 
-if UI and UI.new and SIM then
-	local library
+if UI and UI.new then
+	check("version is 2.x", tostring(UI.Version):sub(1, 2) == "2.")
+
+	local library = nil
 	local built, buildErr = pcall(function()
 		library = UI.new({ Theme = "candy", SnowDensity = 6, StarCount = 4 })
 	end)
 	check("UI.new builds", built and library ~= nil, buildErr)
 
 	if library then
-		check("version is 2.x", tostring(UI.Version):sub(1, 2) == "2.")
 		check("theme is set", library.Theme.Preset == "candy")
 		check("snow pool sized", library.Snow ~= nil and #library.Snow.Flakes == 6)
 		check("star count", library.Stars ~= nil and #library.Stars.Stars == 4)
@@ -103,8 +58,8 @@ if UI and UI.new and SIM then
 		check("theme switching works", themeOk, themeErr)
 		check("theme cycled back", library.Theme.Preset == "candy")
 
-		local nextName = library:NextTheme(1)
-		check("next theme advances", nextName ~= "candy")
+		local advanced = library:NextTheme(1)
+		check("next theme advances", advanced ~= nil and advanced ~= "candy")
 
 		library:SetSnow(false)
 		library:SetSnow(true)
@@ -114,12 +69,11 @@ if UI and UI.new and SIM then
 		library:SetSnowDensity(10)
 		check("snow density applied", #library.Snow.Flakes == 10)
 
-		local celebrateOk = pcall(function()
+		check("celebrate does not error", pcall(function()
 			library:Celebrate(6)
-		end)
-		check("celebrate does not error", celebrateOk)
+		end))
 
-		local window
+		local window = nil
 		local windowOk, windowErr = pcall(function()
 			window = library:Window({ Title = "Verify", Size = Vector2.new(560, 420) })
 		end)
@@ -145,7 +99,7 @@ if UI and UI.new and SIM then
 			check("button fires once", clicked == 1)
 
 			local plain = page:Button({ Name = "Plain" })
-			check("plain button uses control height", plain.Frame.Size.Y.Offset == 38)
+			check("plain button uses the control height", plain.Frame.Size.Y.Offset == 38)
 
 			local toggled = 0
 			local toggleSelf = nil
@@ -159,7 +113,7 @@ if UI and UI.new and SIM then
 			})
 			toggle:Toggle()
 			check("toggle flips", toggle:GetValue() == true and toggled == 1)
-			check("toggle passes itself", toggleSelf == toggle)
+			check("toggle passes itself to its callback", toggleSelf == toggle)
 
 			local sliderValue = nil
 			local slider = page:Slider({
@@ -178,7 +132,7 @@ if UI and UI.new and SIM then
 			slider:SetValue(-5)
 			check("slider clamps low", slider:GetValue() == 0)
 			slider:SetRange(2, 4)
-			check("slider range clamps value", slider:GetValue() == 2)
+			check("slider range clamps the value", slider:GetValue() == 2)
 
 			local dropdownValue = nil
 			local dropdown = page:Dropdown({
@@ -220,7 +174,7 @@ if UI and UI.new and SIM then
 					keyValue = keyCode
 				end,
 			})
-			check("keybind shows the key", keybind.Chip.Text == "E")
+			check("keybind renders the key", keybind.Chip.Text == "E")
 			keybind:SetValue(Enum.KeyCode.Q)
 			check("keybind stores the key", keybind:GetValue() == Enum.KeyCode.Q and keyValue == Enum.KeyCode.Q)
 
@@ -257,14 +211,13 @@ if UI and UI.new and SIM then
 			window:SetMinimized(false)
 			check("window restores", window.Minimized == false and window.Content.Visible == true)
 
-			-- Hover and press paths, which only run through signals in-game.
-			local paintOk = pcall(function()
+			-- Hover and press only run through signals in game, so drive them.
+			check("hover and press do not error", pcall(function()
 				button.Row:SetHovered(true)
 				button.Row:SetPressed(true)
 				button.Row:SetPressed(false)
 				button.Row:SetHovered(false)
-			end)
-			check("hover and press do not error", paintOk)
+			end))
 
 			local toast = library:Notify({ Title = "Toast", Body = "Body", Duration = 5 })
 			check("toast builds", toast ~= nil and toast.Wrapper.Parent == library.Host)
@@ -279,7 +232,7 @@ if UI and UI.new and SIM then
 
 			window:Destroy()
 			check("window destroys", window.Destroyed == true and window.Frame == nil)
-			check("window tabs released", #window.Tabs == 0)
+			check("window releases its tabs", #window.Tabs == 0)
 		end
 
 		library:Destroy()
@@ -290,12 +243,12 @@ if UI and UI.new and SIM then
 	end
 end
 
---------------------------------------------------------------- full showcase
+--------------------------------------------------------------- the showcase
 
 local showcaseOk, showcaseErr = pcall(function()
-	local demo = loadWithStubs(BUNDLE)
-	if type(demo) == "table" and demo.Destroy then
-		demo:Destroy()
+	local showcase = __loadShowcase()
+	if type(showcase) == "table" and showcase.Destroy then
+		showcase:Destroy()
 	end
 end)
 check("showcase bundle runs end to end", showcaseOk, showcaseErr)
